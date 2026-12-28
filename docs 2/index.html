@@ -360,7 +360,6 @@ footer{background:#fff!important;color:var(--ink)!important;border-top:1px solid
         <input id="q" type="search" placeholder="ابحث عن صنف…" autocomplete="off">
       </label>
       <button class="brch" id="brBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span id="brTx">اختر الفرع</span></button>
-      <button class="acct hide" id="acct" type="button"><span id="acctTx">نقاطي</span><span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span></button>
     </div>
     <nav class="chips" id="chips" aria-label="أقسام المنيو"></nav>
   </div>
@@ -415,7 +414,6 @@ footer{background:#fff!important;color:var(--ink)!important;border-top:1px solid
       <img class="flogo" src="img/logo.webp" alt="فيقوري">
       <div class="fcols">
         <div><h5>فروعنا</h5><ul class="fbr" id="fbr"></ul></div>
-        <div><h5>نقاط فيقوري</h5><p>نقطة على كل ريال، وكل 100 نقطة تساوي 10 ريال خصم.</p><button class="fbtn" type="button" id="fAcct">نقاطي</button></div>
       </div>
     </div>
     <div class="fbot"><span>© <span class="num">2026</span> فيقوري</span><span>الأسعار بالريال السعودي</span></div>
@@ -439,7 +437,6 @@ footer{background:#fff!important;color:var(--ink)!important;border-top:1px solid
     <div id="invBr"></div>
     <div class="lines" id="lines"></div>
     <div class="sum" id="sum"></div>
-    <div class="loy" id="loy"></div>
     <div class="acts"><button class="btn ghost" id="clr" type="button">مسح الفاتورة</button><button class="btn pri" id="more" type="button">أضف أصناف</button></div>
   </div>
 </dialog>
@@ -453,14 +450,6 @@ footer{background:#fff!important;color:var(--ink)!important;border-top:1px solid
   </div>
 </dialog>
 
-<dialog id="acc" class="acc" aria-labelledby="accT">
-  <div class="db">
-    <button class="x" id="accX" aria-label="إغلاق" style="top:18px;left:18px">✕</button>
-    <div id="accBody"></div>
-    <div id="recap"></div>
-  </div>
-</dialog>
-
 <button class="cbar" id="cbar" type="button" aria-live="polite">
   <span class="n num" id="cbN">0</span>
   <span class="t">عرض الفاتورة<small id="cbS"></small></span>
@@ -469,9 +458,8 @@ footer{background:#fff!important;color:var(--ink)!important;border-top:1px solid
 
 <script src="menu.js"></script>
 <script>
-window.LOYALTY = { earnPerRiyal: 1, redeemBlock: 100, redeemValue: 10 };
 {
-  const M = window.MENU || [], A = window.ALLERGENS || {}, L = window.LOYALTY;
+  const M = window.MENU || [], A = window.ALLERGENS || {};
   const SIZES = ["صغير", "كبير"];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const price = p => (Array.isArray(p) ? p.map(esc).join(" / ") : esc(p)) + "<i>S.R</i>";
@@ -652,8 +640,6 @@ window.LOYALTY = { earnPerRiyal: 1, redeemBlock: 100, redeemValue: 10 };
   fbr.addEventListener("click", e => { const b = e.target.closest("[data-fbr]"); if (!b) return; branch = b.dataset.fbr; store.set("vg-br", branch); paintBranch(); paintFooter(); });
   document.getElementById("blist").addEventListener("click", () => setTimeout(paintFooter, 0));
   const bump = () => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; cbar.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 300 }); };
-  let useRedeem = false;
-  const loyaltyState = () => window.VG_LOYALTY || { ready: false };
   const paintCart = () => {
     const n = count(), t = total();
     cbar.classList.toggle("on", n > 0); document.body.classList.toggle("has-cart", n > 0);
@@ -683,43 +669,21 @@ window.LOYALTY = { earnPerRiyal: 1, redeemBlock: 100, redeemValue: 10 };
         <span class="lt num">${money(unit(it, l.size) * l.qty)}</span>
       </div>`;
     }).join("");
-    const t = total(), ls = loyaltyState();
-    const pts = ls.customer?.points || 0;
-    const maxBlocks = Math.min(Math.floor(pts / L.redeemBlock), Math.floor(t / L.redeemValue));
-    const disc = useRedeem && maxBlocks > 0 ? maxBlocks * L.redeemValue : 0;
-    const pay = Math.max(0, t - disc);
+    const t = total();
     document.getElementById("sum").innerHTML = `
-      <div><span>المجموع</span><span class="num">${money(t)}</span></div>
-      ${disc ? `<div class="disc"><span>خصم النقاط (${maxBlocks * L.redeemBlock} نقطة)</span><span class="num">−${money(disc)}</span></div>` : ""}
-      <div class="grand"><span>الإجمالي</span><span class="num">${money(pay)}</span></div>`;
-    const earn = Math.floor(pay * L.earnPerRiyal);
-    const loy = document.getElementById("loy");
-    if (!ls.ready) { loy.style.display = "none"; return; }
-    loy.style.display = "";
-    if (!ls.customer) {
-      loy.innerHTML = `<div class="lh"><span>بتكسب <b class="num">${earn}</b> نقطة على هالطلب</span><button class="btn lime" type="button" data-login>سجّل واجمع نقاط</button></div>
-        <span style="color:var(--soft);font-size:14px">كل ${L.redeemBlock} نقطة = ${L.redeemValue} ريال خصم</span>`;
-    } else {
-      loy.innerHTML = `<div class="lh"><span>رصيدك <b class="num">${pts}</b> نقطة · بتكسب <b class="num">${earn}</b></span></div>
-        ${maxBlocks > 0 ? `<label class="sw"><input type="checkbox" id="redeem" ${useRedeem ? "checked" : ""}> استخدم <span class="num">${maxBlocks * L.redeemBlock}</span> نقطة لخصم <span class="num">${maxBlocks * L.redeemValue}</span> ريال</label>`
-          : `<span style="color:var(--soft);font-size:14px">باقي لك <span class="num">${L.redeemBlock - (pts % L.redeemBlock)}</span> نقطة على أول خصم</span>`}
-        <span style="font-size:14px">اعطِ الكاشير ${ls.customer.phoneLocal ? "رقمك" : "إيميلك"}: <b class="num" dir="ltr">${esc(ls.customer.phoneLocal || ls.customer.email || "")}</b></span>`;
-    }
+      <div class="grand"><span>الإجمالي</span><span class="num">${money(t)}</span></div>`;
   };
   document.getElementById("lines").addEventListener("click", e => {
     const b = e.target.closest("button[data-l]"); if (!b) return;
     cart[+b.dataset.l].qty += +b.dataset.d; saveCart();
   });
-  document.getElementById("loy").addEventListener("change", e => { if (e.target.id === "redeem") { useRedeem = e.target.checked; paintInv(); } });
-  document.getElementById("loy").addEventListener("click", e => { if (e.target.closest("[data-login]")) { inv.close(); window.VG_openAccount?.(); } });
   const openInv = () => { paintInv(); inv.showModal(); };
   cbar.addEventListener("click", () => branch ? openInv() : pickBranch(openInv));
   document.getElementById("invX").addEventListener("click", () => inv.close());
   document.getElementById("invBr").addEventListener("click", e => { if (e.target.closest("[data-pickbr]")) pickBranch(); });
   document.getElementById("more").addEventListener("click", () => inv.close());
-  document.getElementById("clr").addEventListener("click", () => { cart = []; useRedeem = false; saveCart(); });
-  for (const d of [dlg, inv, document.getElementById("acc")]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
-  window.addEventListener("vg:loyalty", () => { if (inv.open) paintInv(); });
+  document.getElementById("clr").addEventListener("click", () => { cart = []; saveCart(); });
+  for (const d of [dlg, inv]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
 
   /* ---------- the tray ---------- */
   {
@@ -941,6 +905,5 @@ window.LOYALTY = { earnPerRiyal: 1, redeemBlock: 100, redeemValue: 10 };
   paintCart();
 }
 </script>
-<script type="module" src="loyalty.js"></script>
 </body>
 </html>
