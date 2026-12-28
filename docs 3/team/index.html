@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>فريق فيقوري</title>
+<meta name="claude:search" content="نظام مهام داخلي لفريق مقهى فيقوري VIGORE: المدير يضيف المهام ويسندها للموظفين، والموظف يرسل تحديثات بمرفقات ويسلّم المهمة، والمدير يعتمدها أو يرجّعها. لوحة بأربع حالات وصفحة لأعضاء الفريق.">
+<style>
+/* VOICE: a clear shift board, friendly Saudi Arabic. IDEA: the ticket rail behind a coffee bar: a task is a ticket that moves along.
+   PICTURE: the board itself, with Vigore's host pointing at what needs you now. COLOUR and TYPE: white, lime #C2D95A, ink; Paykan.
+   LAYOUT: bar, greeting with the one thing to act on, board (tabs on phones), ticket sheet with updates. */
+@font-face{font-family:"Paykan";src:url(fonts/paykan-regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Paykan";src:url(fonts/paykan-bold.woff) format("woff");font-weight:700;font-display:swap}
+html,html[data-theme]{color-scheme:only light!important;background:#fff!important}
+:root{--ink:#121212;--soft:#6a6d62;--lime:#c2d95a;--rule:#e4e7d9;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff!important;color:var(--ink);font:400 17px/1.6 "Paykan","Geeza Pro",Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}p{margin:0}
+:focus-visible{outline:2.5px solid #7c9320;outline-offset:2px}
+.hide{display:none!important}.num{direction:ltr;unicode-bidi:isolate}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:max(3.5vw,16px)}
+.btn{min-height:48px;border-radius:999px;border:2px solid var(--ink);background:#fff;padding:0 20px;font-weight:700;white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:default}
+.btn.k{background:var(--ink);color:#fff}.btn.l{background:var(--lime)}.btn.q{border-color:var(--rule);font-weight:400}.btn.r{color:var(--red);border-color:var(--rule);font-weight:400}
+label.f{display:grid;gap:5px;font-size:15px;color:var(--soft)}
+label.f input,label.f select,label.f textarea,.cmp textarea{width:100%;min-height:50px;border:1.5px solid var(--rule);border-radius:14px;padding:10px 14px;font-size:17px;background:#fff;color:var(--ink);outline-offset:0}
+textarea{resize:vertical;line-height:1.6}
+.err{color:var(--red);font-size:15px;min-height:1.6em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.demo{background:var(--ink);color:#fff;font-size:15px;padding:8px 0}
+.demo .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.demo button{border:1.5px solid #fff6;border-radius:999px;background:none;color:#fff;min-height:38px;padding:0 16px}
+.demo button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--ink);font-weight:700}
+.bar{border-bottom:1px solid var(--rule);background:#fff;position:sticky;top:0;z-index:5}
+.bar .wrap{display:flex;align-items:center;gap:8px 18px;min-height:68px}
+.bar img{width:44px}.bar nav{display:flex;gap:4px}
+.bar nav button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:999px;color:var(--soft)}
+.bar nav button[aria-selected=true]{background:var(--lime);color:var(--ink);font-weight:700}
+.me{margin-inline-start:auto;display:flex;align-items:center;gap:10px;font-size:15px}
+.me button{border:0;background:none;text-decoration:underline;min-height:44px;color:var(--soft)}
+</style>
+<div class="demo hide" id="demo"><div class="wrap"><span>معاينة ببيانات تجريبية. شوفها بحساب:</span><button type="button" data-as="m">المدير</button><button type="button" data-as="a">الموظف</button></div></div>
+<header class="bar hide" id="bar"><div class="wrap"><img src="img/logo.webp" alt="فيقوري"><nav role="tablist" id="nav"><button role="tab" data-v="board" aria-selected="true">المهام</button><button role="tab" data-v="team" aria-selected="false" id="navT">الفريق</button></nav><div class="me"><b id="meN"></b><button type="button" id="out">خروج</button></div></div></header>
+
+<style>
+.gate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:88svh;align-items:center;gap:40px}
+.gate .pic{background:var(--lime);border-radius:36px;align-self:stretch;margin-block:24px;display:grid;place-items:end center;overflow:hidden;padding:36px 20px 0}
+.gate .pic img{width:min(88%,460px);margin-bottom:-14px}
+.gate form{display:grid;gap:14px;max-width:400px;width:100%}
+.gate h1{font-size:clamp(36px,5vw,56px)}
+.gate .lg{width:58px;margin-bottom:14px}
+.lk{border:0;background:none;text-decoration:underline;min-height:44px;padding:0;text-align:start}
+@media(max-width:760px){.gate{grid-template-columns:1fr;gap:20px;align-content:start}.gate .pic{order:-1;height:210px;margin-block:16px 0;padding-top:20px}.gate .pic img{width:260px}}
+</style>
+<main class="wrap">
+<section class="gate hide" id="gate">
+  <div>
+    <img class="lg" src="img/logo.webp" alt="فيقوري">
+    <h1 id="gT">فريق فيقوري</h1>
+    <p id="gP" style="color:var(--soft);margin:6px 0 20px">ادخل بحسابك وشوف مهامك.</p>
+    <form id="gF">
+      <label class="f hide" id="gNw">الاسم<input id="gN" autocomplete="name" maxlength="40"></label>
+      <label class="f">الإيميل<input id="gE" type="email" dir="ltr" autocomplete="username" required></label>
+      <label class="f">كلمة المرور<input id="gW" type="password" dir="ltr" autocomplete="current-password" minlength="6" required></label>
+      <div class="err" id="gX" role="alert"></div>
+      <button class="btn k" id="gB">دخول</button>
+      <button class="lk" type="button" id="gS">موظف جديد؟ اطلب حساب</button>
+      <button class="lk" type="button" id="gR">نسيت كلمة المرور</button>
+    </form>
+    <div id="gM" class="hide"></div>
+  </div>
+  <div class="pic"><img src="img/char-right.webp" alt=""></div>
+</section>
+
+<style>
+.hi{display:flex;align-items:flex-end;gap:16px 28px;flex-wrap:wrap;padding-top:26px}
+.hi img{width:128px;margin-bottom:-2px;border-bottom:3px solid var(--ink)}
+.hi div{flex:1 1 280px;padding-bottom:12px}
+.hi h1{font-size:clamp(28px,4vw,44px)}.hi p{color:var(--soft)}
+.hi .btn{margin-bottom:14px}
+.flt{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.flt button{flex:none;border:1.5px solid var(--rule);background:#fff;border-radius:999px;min-height:42px;padding:0 16px;font-size:15px}
+.flt button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.tabs{display:none}
+.bd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:14px 0 70px;align-items:start}
+.col h2{font-size:18px;display:flex;align-items:center;gap:8px;padding-bottom:9px;border-bottom:3px solid var(--ink);margin-bottom:12px}
+.col h2 span{font-size:14px;font-weight:400;color:var(--soft)}
+.col.hot h2{border-color:var(--lime)}.col.hot h2 span{background:var(--lime);color:var(--ink);border-radius:99px;padding:0 10px;font-weight:700}
+.tk{display:block;width:100%;text-align:start;border:1.5px solid var(--rule);background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:border-color .2s,transform .2s}
+.tk:hover{border-color:var(--ink);transform:translateY(-2px)}
+.tk h3{font-size:18px;overflow-wrap:anywhere}
+.tk .l{margin-top:6px;font-size:15px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mt{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px;font-size:14px;color:var(--soft)}
+.mt b{color:var(--ink)}.late{color:var(--red);font-weight:700}
+.ur{background:var(--ink);color:#fff;border-radius:99px;padding:0 10px;font-size:13px}
+.no{color:var(--soft);font-size:15px;padding:6px 2px 18px}
+@media(max-width:860px){
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+  .tabs button{flex:none;border:0;background:none;min-height:46px;padding:0 12px;color:var(--soft);border-bottom:3px solid transparent}
+  .tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+  .bd{grid-template-columns:1fr}.col{display:none}.col.on{display:block}.col h2{display:none}
+  .hi img{width:92px}.hi div{flex:1 1 190px}.hi .btn{width:100%}
+}
+</style>
+<section class="hide" id="board">
+  <div class="hi"><img src="img/char-right.webp" alt=""><div><h1 id="hT"></h1><p id="hP"></p></div><button class="btn k hide" id="add" type="button">+ مهمة جديدة</button></div>
+  <div class="flt hide" id="flt" role="group" aria-label="تصفية حسب الموظف"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="bd" id="bd"></div>
+</section>
+
+<style>
+#team{padding:28px 0 70px;max-width:820px}#team h1{font-size:clamp(28px,4vw,40px)}
+.pp{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.pp>div{flex:1 1 220px}.pp small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.pp select{min-height:46px;border:1.5px solid var(--rule);border-radius:12px;background:#fff;padding:0 10px}
+.wait{background:var(--lime);border-radius:20px;padding:6px 18px;margin:16px 0}.wait .pp{border-color:#0002}.wait .pp:last-child{border:0}.wait small{color:#3a4212}
+.inv{margin-top:20px;font-size:16px}
+</style>
+<section class="hide" id="team"><h1>الفريق</h1><div id="tl"></div></section>
+</main>
+
+<style>
+dialog{border:0;padding:0;margin:0 auto 0 0;height:100dvh;max-height:none;width:min(540px,100vw);max-width:none;background:#fff;color:var(--ink);box-shadow:0 0 60px #0004}
+dialog::backdrop{background:#1118}
+dialog[open]{animation:in .28s cubic-bezier(.2,.9,.3,1)}@keyframes in{from{transform:translateX(-50px);opacity:0}}
+.sh{display:flex;flex-direction:column;height:100%}
+.sh header{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--rule)}
+.sh header b{flex:1;font-size:15px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:#f1f2ec;font-size:18px}
+.bdy{flex:1;overflow:auto;padding:18px 20px 24px}.bdy h2{font-size:28px;overflow-wrap:anywhere}
+.nt{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.up{padding:14px 0;border-top:1px solid var(--rule)}.up p{white-space:pre-wrap;overflow-wrap:anywhere}
+.up .w{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:var(--soft)}.up .w b{color:var(--ink)}
+.up .st{background:var(--lime);border-radius:99px;padding:0 10px;color:var(--ink)}
+.fs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fs button,.fs span.fl{border:1.5px solid var(--rule);background:#fff;border-radius:12px;padding:0;overflow:hidden;font-size:14px}
+.fs img{display:block;height:120px;max-width:220px;object-fit:cover}.fs .fl{padding:9px 12px!important;overflow-wrap:anywhere}
+.cmp{border-top:2px solid var(--ink);padding:12px 18px calc(14px + env(safe-area-inset-bottom));display:grid;gap:9px;background:#fff}
+.cmp textarea{min-height:64px}.ac{display:flex;flex-wrap:wrap;gap:8px}.ac .btn{flex:1 1 auto;padding:0 14px}
+.fm{display:grid;gap:14px;padding:20px;overflow:auto;align-content:start;flex:1}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{width:min(94vw,1000px);height:auto;max-height:94dvh;margin:auto;background:none;box-shadow:none}.big img{display:block;max-width:100%;max-height:90dvh;margin:auto;border-radius:12px}
+.toast{position:fixed;inset:auto 16px 22px;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:16px;padding:12px 20px;z-index:99;border:0}
+</style>
+<dialog id="tD" aria-labelledby="tH"><div class="sh"><header><b id="tS"></b><button class="btn q hide" type="button" id="tE">تعديل</button><button class="x" type="button" data-x aria-label="إغلاق">✕</button></header>
+  <div class="bdy"><h2 id="tH"></h2><div class="mt" id="tM"></div><p class="nt" id="tN"></p><h3 style="margin:22px 0 8px">التحديثات</h3><div id="tU"></div></div>
+  <form class="cmp" id="cF"><textarea id="cT" maxlength="2000" aria-label="اكتب تحديث" placeholder="اكتب تحديث…"></textarea><div class="fs" id="cL"></div><div class="err hide" id="cX" role="alert"></div><input type="file" id="cI" class="hide" multiple accept="image/*,.pdf"><div class="ac" id="cA"></div></form></div></dialog>
+<dialog id="fD" aria-labelledby="fH"><div class="sh"><header><b id="fH">مهمة جديدة</b><button class="x" type="button" data-x aria-label="إغلاق">✕</button></header>
+  <form class="fm" id="fF"><label class="f">المهمة<input id="fT" maxlength="120" required placeholder="مثال: تصميم بوست بوكس الجمعات"></label><label class="f">التفاصيل<textarea id="fN" maxlength="3000" rows="5"></textarea></label><label class="f">مين يسويها؟<select id="fW" required></select></label><div class="two"><label class="f">الأولوية<select id="fP"></select></label><label class="f">موعد التسليم<input id="fU" type="date"></label></div><div class="err" id="fX" role="alert"></div><button class="btn k" id="fB">أضف المهمة</button><button class="btn r hide" type="button" id="fR">حذف المهمة</button></form></div></dialog>
+<dialog class="big" id="iD" aria-label="صورة"><img id="iI" alt="مرفق"></dialog>
+<div class="toast hide" id="toast" role="status" popover="manual"></div>
+
+<script type="module">
+import { cloudStore, demoStore, STATUS, PRIO } from "./data.js";
+const $ = i => document.getElementById(i), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const show = (i, on = true) => $(i).classList.toggle("hide", !on), KEYS = Object.keys(STATUS);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayTx = s => new Date(s + "T12:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" });
+const dueTx = t => { if (!t.due) return ""; const d = Math.round((new Date(t.due + "T12:00") - new Date(today() + "T12:00")) / 864e5); if (t.status === "done") return `<span>${dayTx(t.due)}</span>`; return d < 0 ? `<span class="late">متأخرة ${-d === 1 ? "يوم" : -d === 2 ? "يومين" : `${-d} ${-d < 11 ? "أيام" : "يوم"}`}</span>` : `<span>${d === 0 ? "<b>اليوم</b>" : d === 1 ? "بكرة" : dayTx(t.due)}</span>`; };
+const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 6e4)); return m < 1 ? "الآن" : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} س` : new Date(ms).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short" }); };
+const cnt = n => n === 1 ? "مهمة وحدة" : n === 2 ? "مهمتين" : `${n} ${n < 11 ? "مهام" : "مهمة"}`;
+const say = m => { const t = $("toast"); t.textContent = m; t.classList.remove("hide"); try { t.hidePopover(); } catch (e) {} t.showPopover?.(); clearTimeout(say.h); say.h = setTimeout(() => { t.hidePopover?.(); t.classList.add("hide"); }, 3200); };
+const oops = e => { console.warn(e); return ({ "auth/invalid-credential": "الإيميل أو كلمة المرور غير صحيحة", "auth/wrong-password": "الإيميل أو كلمة المرور غير صحيحة", "auth/user-not-found": "ما فيه حساب بهالإيميل", "auth/invalid-email": "الإيميل غير صحيح", "auth/weak-password": "كلمة المرور لازم 6 أحرف أو أكثر", "auth/too-many-requests": "محاولات كثيرة، انتظر شوي وجرّب", "auth/network-request-failed": "تأكد من اتصالك بالإنترنت", "permission-denied": "ما عندك صلاحية لهالشي" }[e?.code] || "ما تم، جرّب مرة ثانية"); };
+
+const demo = self !== top;
+let S, me = null, team = [], tasks = [], view = "board", who = "", tab = "", cur = null, offs = [], offU = null, files = [], edit = null, mode = "in";
+const boss = () => me?.role === "manager", nameOf = id => team.find(p => p.id === id)?.name || (id === me?.id ? me.name : "");
+
+/* ---------- الدخول ---------- */
+function gate(m) {
+  mode = m; const up = m === "up", wait = m === "wait" || m === "none" || m === "error";
+  show("gate"); show("bar", false); show("board", false); show("team", false); show("gF", !wait); show("gM", wait); show("gNw", up); show("gR", !up);
+  $("gT").textContent = up ? "طلب حساب" : m === "wait" ? "طلبك وصل" : m === "none" ? "باقي خطوة" : "فريق فيقوري";
+  $("gP").textContent = up ? "سجّل بياناتك، والمدير يوافق على دخولك." : m === "wait" ? "أول ما يوافق المدير تفتح لك المهام هنا لحالها." : m === "none" ? "هالحساب مو مضاف لفريق فيقوري. اطلب الانضمام من المدير." : m === "error" ? "السيستم ما يقدر يوصل للبيانات. بلّغ المسؤول عنه." : "ادخل بحسابك وشوف مهامك.";
+  $("gB").textContent = up ? "أرسل الطلب" : "دخول"; $("gS").textContent = up ? "عندي حساب، دخول" : "موظف جديد؟ اطلب حساب"; $("gW").autocomplete = up ? "new-password" : "current-password"; $("gX").textContent = "";
+  if (wait) $("gM").innerHTML = (m === "none" ? `<label class="f" style="max-width:400px;margin-bottom:12px">اسمك<input id="jN" maxlength="40"></label><button class="btn k" type="button" id="jB">اطلب الانضمام</button> ` : "") + `<button class="btn q" type="button" id="jO">خروج</button>`;
+}
+$("gS").onclick = () => gate(mode === "up" ? "in" : "up");
+$("gR").onclick = async () => { const e = $("gE").value.trim(); if (!e) return $("gX").textContent = "اكتب إيميلك أول"; try { await S.reset(e); say("أرسلنا رابط تغيير كلمة المرور على إيميلك"); } catch (x) { $("gX").textContent = oops(x); } };
+$("gF").onsubmit = async e => {
+  e.preventDefault(); const n = $("gN").value.trim(); if (mode === "up" && !n) return $("gX").textContent = "اكتب اسمك";
+  if (demo) return say("هذي معاينة. اختر المدير أو الموظف من الشريط فوق.");
+  $("gB").disabled = true; $("gX").textContent = "";
+  try { mode === "up" ? await S.signup(n, $("gE").value.trim(), $("gW").value) : await S.login($("gE").value.trim(), $("gW").value); $("gW").value = ""; } catch (x) { $("gX").textContent = oops(x); }
+  $("gB").disabled = false;
+};
+$("gM").onclick = async e => { if (e.target.id === "jO") S.logout(); if (e.target.id === "jB") { const n = $("jN").value.trim(); if (!n) return say("اكتب اسمك"); try { await S.join(n); } catch (x) { say(oops(x)); } } };
+$("out").onclick = () => S.logout();
+
+function onUser(u) {
+  const same = me && u && me.id === u.id && me.role === u.role; me = u; if (same) { paint(); return; }
+  offs.forEach(f => f()); offs = []; closeAll(); tasks = []; team = []; who = ""; tab = ""; view = "board";
+  if (demo) document.querySelectorAll("[data-as]").forEach(b => b.setAttribute("aria-pressed", b.dataset.as === u?.id));
+  if (!u) return gate("in"); if (u.role === "pending") return gate("wait"); if (u.role === "error") return gate("error"); if (u.role !== "manager" && u.role !== "staff") return gate("none");
+  show("gate", false); show("bar"); $("meN").textContent = u.name; show("nav", boss()); show("add", boss());
+  const bad = () => say("ما قدرنا نحمّل البيانات");
+  if (boss()) offs.push(S.watchTeam(t => { team = t; paint(); }, bad));
+  offs.push(S.watchTasks(t => { tasks = t; paint(); if (cur) { const c = tasks.find(x => x.id === cur.id); if (c) { cur = c; head(); } else $("tD").close(); } }, bad));
+  paint();
+}
+
+/* ---------- اللوحة ---------- */
+const rank = { high: 0, normal: 1, low: 2 };
+const card = t => `<button class="tk" type="button" data-t="${esc(t.id)}"><h3>${esc(t.title)}</h3>${t.last ? `<div class="l">${esc(t.last)}</div>` : ""}<div class="mt">${t.prio === "high" && t.status !== "done" ? `<span class="ur">عاجلة</span>` : ""}${boss() ? `<b>${esc(nameOf(t.to) || "بدون موظف")}</b>` : ""}${dueTx(t)}${t.count ? `<span>${t.count === 1 ? "تحديث" : t.count === 2 ? "تحديثين" : `${t.count} ${t.count < 11 ? "تحديثات" : "تحديث"}`}</span>` : ""}</div></button>`;
+const EMPTY = { todo: "ما فيه مهام جديدة", doing: "ما فيه شي قيد الشغل", review: "ما فيه شي ينتظر الموافقة", done: "المهام المكتملة تطلع هنا" };
+function paint() {
+  if (!me || (me.role !== "manager" && me.role !== "staff")) return;
+  show("board", view === "board"); show("team", view === "team");
+  document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === view));
+  const pend = team.filter(p => p.role === "pending").length; $("navT").textContent = pend ? `الفريق (${pend})` : "الفريق";
+  if (view === "team") return paintTeam();
+  const hot = boss() ? "review" : "todo", n = tasks.filter(t => t.status === hot).length, late = tasks.filter(t => t.due && t.due < today() && t.status !== "done").length;
+  $("hT").textContent = boss() ? (n ? `${cnt(n)} تنتظر موافقتك` : "كل شي معتمد") : (n ? `عندك ${cnt(n)} جديدة` : "ما عندك مهام جديدة");
+  $("hP").textContent = late ? `${cnt(late)} متأخرة عن موعدها.` : tasks.length ? "ما فيه شي متأخر." : boss() ? "أضف أول مهمة وأسندها لأحد من الفريق." : "أول ما يضيف لك المدير مهمة تطلع هنا.";
+  show("flt", boss() && team.filter(p => p.role === "staff").length > 1);
+  $("flt").innerHTML = [["", "الكل"], ...team.filter(p => p.role === "staff").map(p => [p.id, p.name])].map(([i, x]) => `<button type="button" data-w="${esc(i)}" aria-pressed="${who === i}">${esc(x)}</button>`).join("");
+  const tb = tab || (n ? hot : "doing");
+  const by = k => tasks.filter(t => t.status === k && (!who || t.to === who)).sort((a, b) => k === "done" ? b.changed - a.changed : rank[a.prio] - rank[b.prio] || (a.due || "9").localeCompare(b.due || "9"));
+  $("tabs").innerHTML = KEYS.map(k => `<button type="button" role="tab" data-k="${k}" aria-selected="${tb === k}">${STATUS[k]} <span class="num">${by(k).length}</span></button>`).join("");
+  $("bd").innerHTML = KEYS.map(k => { const l = by(k); return `<div class="col ${k === tb ? "on" : ""} ${k === hot && l.length ? "hot" : ""}"><h2>${STATUS[k]} <span class="num">${l.length}</span></h2>${l.map(card).join("") || `<p class="no">${EMPTY[k]}</p>`}</div>`; }).join("");
+}
+$("nav").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { view = b.dataset.v; paint(); } };
+$("flt").onclick = e => { const b = e.target.closest("[data-w]"); if (b) { who = b.dataset.w; paint(); } };
+$("tabs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { tab = b.dataset.k; paint(); } };
+$("bd").onclick = e => { const b = e.target.closest("[data-t]"); if (b) openTask(b.dataset.t); };
+
+/* ---------- الفريق ---------- */
+function paintTeam() {
+  const row = (p, act) => `<div class="pp"><div><b>${esc(p.name)}</b><small>${esc([p.job, p.email].filter(Boolean).join(" · "))}</small></div>${act}</div>`, P = team.filter(p => p.role === "pending"), A = team.filter(p => p.role === "manager" || p.role === "staff").sort((a, b) => (a.role === "staff") - (b.role === "staff"));
+  $("tl").innerHTML = (P.length ? `<div class="wait">${P.map(p => row(p, `<button class="btn k" type="button" data-ok="${esc(p.id)}">موافقة</button><button class="btn q" type="button" data-no="${esc(p.id)}">رفض</button>`)).join("")}</div>` : "")
+    + A.map(p => row(p, p.id === me.id ? "<span>أنت</span>" : `<select data-r="${esc(p.id)}" aria-label="صلاحية ${esc(p.name)}"><option value="staff" ${p.role === "staff" ? "selected" : ""}>موظف</option><option value="manager" ${p.role === "manager" ? "selected" : ""}>مدير</option></select><button class="btn r" type="button" data-no="${esc(p.id)}">إزالة</button>`)).join("")
+    + `<p class="inv">لإضافة موظف: أرسل له رابط هالصفحة ويضغط «اطلب حساب»، وبيطلع لك طلبه هنا.</p>`;
+}
+$("tl").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.ok) { await S.setMember(b.dataset.ok, { role: "staff" }); say("انضم للفريق"); }
+    if (b.dataset.no) { if (b.dataset.sure) { await S.removeMember(b.dataset.no); say("تمت الإزالة"); } else { b.dataset.sure = 1; b.textContent = "متأكد؟ اضغط مرة ثانية"; } }
+  } catch (x) { say(oops(x)); }
+};
+$("tl").onchange = async e => { const i = e.target.dataset.r; if (i) try { await S.setMember(i, { role: e.target.value }); say("تغيّرت الصلاحية"); } catch (x) { say(oops(x)); paintTeam(); } };
+
+/* ---------- إضافة وتعديل مهمة ---------- */
+$("fP").innerHTML = Object.entries(PRIO).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+function form(t) {
+  edit = t; const A = team.filter(p => p.role === "staff" || p.role === "manager").sort((a, b) => (a.role === "manager") - (b.role === "manager"));
+  $("fW").innerHTML = A.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  $("fH").textContent = t ? "تعديل المهمة" : "مهمة جديدة"; $("fB").textContent = t ? "احفظ التعديل" : "أضف المهمة"; show("fR", !!t); $("fR").textContent = "حذف المهمة"; delete $("fR").dataset.sure; $("fX").textContent = "";
+  $("fT").value = t?.title || ""; $("fN").value = t?.note || ""; $("fP").value = t?.prio || "normal"; $("fU").value = t?.due || ""; if (t || who) $("fW").value = t?.to || who; $("fD").showModal();
+}
+$("add").onclick = () => form(null); $("tE").onclick = () => form(cur);
+$("fF").onsubmit = async e => {
+  e.preventDefault(); const v = { title: $("fT").value.trim(), note: $("fN").value.trim(), to: $("fW").value, prio: $("fP").value, due: $("fU").value }; if (!v.title) return $("fX").textContent = "اكتب اسم المهمة";
+  $("fB").disabled = true; try { edit ? await S.editTask(edit.id, v) : await S.addTask(v); $("fD").close(); say(edit ? "انحفظ التعديل" : `انضافت لـ ${nameOf(v.to)}`); if (!edit) { tab = "todo"; paint(); } } catch (x) { $("fX").textContent = oops(x); } $("fB").disabled = false;
+};
+$("fR").onclick = async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "بتنحذف مع كل تحديثاتها. اضغط للتأكيد"; return; } try { const id = edit.id; $("fD").close(); $("tD").close(); await S.removeTask(id); say("انحذفت المهمة"); } catch (x) { say(oops(x)); } };
+
+/* ---------- المهمة وتحديثاتها ---------- */
+function head() {
+  const t = cur; $("tS").textContent = STATUS[t.status]; show("tE", boss()); $("tH").textContent = t.title; $("tN").textContent = t.note || "";
+  $("tM").innerHTML = `${t.prio !== "normal" ? `<span class="${t.prio === "high" ? "ur" : ""}">${PRIO[t.prio]}</span>` : ""}${boss() ? `<b>${esc(nameOf(t.to))}</b>` : ""}${dueTx(t)}`;
+  const b = (s, x, c) => `<button class="btn ${c}" type="submit" data-s="${s}">${x}</button>`;
+  $("cA").innerHTML = `<button class="btn q" type="button" id="cB">إرفاق</button>` + (boss() ? (t.status === "review" ? b("doing", "رجّعها", "") + b("done", "اعتمدها", "l") : b("", "أرسل", "k") + (t.status === "done" ? b("doing", "افتحها من جديد", "") : ""))
+    : t.status === "todo" ? b("", "أرسل", "") + b("doing", "بدأت فيها", "l") : t.status === "doing" ? b("", "أرسل تحديث", "") + b("review", "خلّصت، سلّمها", "l") : b("", "أرسل", "k"));
+  $("cT").placeholder = boss() ? "اكتب ملاحظة للموظف…" : "وش سويت؟ اكتب تحديث للمدير…";
+}
+function openTask(id) {
+  cur = tasks.find(t => t.id === id); if (!cur) return; files = []; pics(); $("cT").value = ""; show("cX", false); $("tU").innerHTML = ""; head(); $("tD").showModal(); offU?.();
+  offU = S.watchUpdates(id, l => {
+    $("tU").innerHTML = l.map(u => `<div class="up"><div class="w"><b>${esc(u.name)}</b><span>${ago(u.at)}</span>${u.status ? `<span class="st">${esc(STATUS[u.status] || "")}</span>` : ""}</div>${u.text ? `<p>${esc(u.text)}</p>` : ""}${u.files?.length ? `<div class="fs">${u.files.map((f, i) => `<button type="button" data-u="${esc(u.id)}" data-i="${i}"><span class="fl">${esc(f.name)}</span></button>`).join("")}</div>` : ""}</div>`).join("") || `<p class="no">ما فيه تحديثات للحين.</p>`;
+    l.forEach(u => u.files?.forEach(async (f, i) => { if (!/^image\//.test(f.type)) return; for (let k = 0; k < 4; k++) { try { const d = await S.file(id, u.id, i); if (/^data:image\/(jpeg|png|webp);/.test(d)) { const b = $("tU").querySelector(`[data-u="${CSS.escape(u.id)}"][data-i="${i}"]`); if (b) { const m = new Image(); m.src = d; m.alt = f.name; b.replaceChildren(m); } return; } } catch (e) { console.warn(e); } await new Promise(r => setTimeout(r, 1200)); } }));
+    const b = $("tD").querySelector(".bdy"); if (l.length > 2) b.scrollTop = b.scrollHeight;
+  }, () => say("ما قدرنا نحمّل التحديثات"));
+}
+$("tD").addEventListener("close", () => { offU?.(); offU = null; cur = null; });
+$("tU").onclick = async e => { const b = e.target.closest("[data-u]"); if (!b) return; const m = b.querySelector("img"); if (m) { $("iI").src = m.src; $("iD").showModal(); return; } try { const d = await S.file(cur.id, b.dataset.u, b.dataset.i); if (!/^data:application\/pdf;/.test(d)) return say("ما قدرنا نفتح الملف"); const a = document.createElement("a"); a.href = d; a.download = b.textContent; a.click(); } catch (x) { say(oops(x)); } };
+$("iD").onclick = () => $("iD").close();
+
+/* المرفقات: الصور تنضغط تلقائياً، والـ PDF إلى 600 كيلوبايت */
+const LIM = 6e5, read = f => new Promise((r, j) => { const a = new FileReader(); a.onload = () => r(a.result); a.onerror = j; a.readAsDataURL(f); });
+async function shrink(f) { const m = new Image(); m.src = URL.createObjectURL(f); await m.decode(); for (const [w, q] of [[1600, .82], [1300, .75], [1000, .68], [760, .6]]) { const k = Math.min(1, w / Math.max(m.naturalWidth, m.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, m.naturalWidth * k); c.height = Math.max(1, m.naturalHeight * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height); const d = c.toDataURL("image/jpeg", q); if (d.length < LIM * 1.35) { URL.revokeObjectURL(m.src); return d; } } throw 0; }
+const pics = () => { $("cL").innerHTML = files.map((f, i) => `<button type="button" data-d="${i}" aria-label="إزالة ${esc(f.name)}">${/^image/.test(f.type) ? `<img src="${f.data}" alt="" style="height:64px">` : `<span class="fl">${esc(f.name)} ✕</span>`}</button>`).join(""); };
+const bad = m => { $("cX").textContent = m; show("cX", !!m); };
+$("cL").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { files.splice(+b.dataset.d, 1); pics(); } };
+$("cI").onchange = async e => { bad(""); for (const f of [...e.target.files]) { if (files.length >= 4) { bad("أقصى شي 4 مرفقات في التحديث"); break; } try { if (/^image\//.test(f.type)) files.push({ name: f.name, type: "image/jpeg", size: f.size, data: await shrink(f) }); else if (f.type === "application/pdf" && f.size <= LIM) files.push({ name: f.name, type: f.type, size: f.size, data: await read(f) }); else bad(f.type === "application/pdf" ? "حجم الـ PDF كبير. أقصى حجم 600 كيلوبايت، أو الصق رابطه في التحديث." : "نقبل الصور وملفات PDF. لغيرها الصق الرابط في التحديث."); } catch (x) { bad("ما قدرنا نقرأ هالصورة، جرّب JPG أو PNG"); } } e.target.value = ""; pics(); };
+$("cA").onclick = e => { if (e.target.id === "cB") $("cI").click(); };
+$("cF").onsubmit = async e => {
+  e.preventDefault(); const status = e.submitter?.dataset.s || "", text = $("cT").value.trim(); if (!cur) return;
+  if (!text && !files.length && !status) return bad("اكتب تحديث أو أرفق صورة"); if (boss() && cur.status === "review" && status === "doing" && !text) return bad("اكتب للموظف وش المطلوب تعديله");
+  const say2 = { doing: boss() ? "رجعت للموظف" : "بالتوفيق", review: "وصلت للمدير", done: "اعتمدت المهمة" }[status] || "انرسل التحديث", t = cur; bad(""); $("cA").querySelectorAll("button").forEach(b => b.disabled = true);
+  try { await S.addUpdate(t, { text, status, files }); $("cT").value = ""; files = []; pics(); say(say2); } catch (x) { bad(oops(x)); } if (cur) head();
+};
+function closeAll() { ["tD", "fD", "iD"].forEach(i => $(i).open && $(i).close()); }
+document.addEventListener("click", e => { if (e.target.closest("[data-x]") || (e.target.tagName === "DIALOG" && e.target.open)) e.target.closest("dialog").close(); });
+
+/* ---------- البداية ---------- */
+if (demo) { S = demoStore(); show("demo"); $("demo").onclick = e => { const b = e.target.closest("[data-as]"); if (b) S.as(b.dataset.as); }; S.onUser(onUser); S.as("m"); }
+else { try { S = await cloudStore(); S.onUser(onUser); } catch (e) { console.warn(e); gate("error"); } }
+</script>
+</body>
+</html>
