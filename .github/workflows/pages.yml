@@ -1,0 +1,33 @@
+name: Vigore menu
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pick the newest uploaded site folder
+        run: |
+          D=$(for d in */; do [ -f "$d/index.html" ] && echo "$(git log -1 --format=%ct -- "$d") ${d%/}"; done | sort -rn | head -1 | cut -d' ' -f2-)
+          echo "Publishing: $D"
+          cp -r "$D" "$RUNNER_TEMP/site"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - id: d
+        uses: actions/deploy-pages@v4
