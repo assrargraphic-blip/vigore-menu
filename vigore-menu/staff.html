@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>كاشير فيقوري</title>
+<style>
+/* VOICE: a calm, fast counter tool — big targets, one task per screen, nothing decorative.
+   IDEA: the café's loyalty stamp counter: type a phone number, see the customer card, add or redeem.
+   PICTURE: the customer card in Vigore lime is the working object, large, right under the search.
+   COLOUR and TYPE: white, Vigore lime #C2D95A, near-black; Paykan.
+   LAYOUT: slim top bar → tabs (customer / all customers) → one column up to 720px. */
+@font-face{font-family:"Paykan";src:url(fonts/paykan-regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Paykan";src:url(fonts/paykan-bold.woff) format("woff");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10120e);--ink:light-dark(#121212,#eef1e6);--soft:light-dark(#72746c,#a3a798);--lime:#c2d95a;--lime-ink:#1b2006;--lime-d:light-dark(#8aa02a,#c2d95a);--wash:light-dark(#f6f8ee,#191c14);--rule:light-dark(#e5e8da,#2a2e22);--art:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--art:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--art:invert(1)}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "Paykan",Tahoma,sans-serif}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lime-d);outline-offset:2px;border-radius:10px}
+.num{direction:ltr;unicode-bidi:isolate}
+.hide{display:none!important}
+.top{display:flex;align-items:center;gap:12px;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--bg);z-index:5}
+.top img{width:42px;filter:var(--art)}
+.top b{font-size:18px}
+.top .who{margin-inline-start:auto;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:10px}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+h1{font-size:clamp(28px,5vw,36px);margin:0 0 4px;font-weight:700;line-height:1.2}
+.lead{color:var(--soft);margin:0 0 20px}
+.fld{display:grid;gap:6px;margin-top:14px}
+.fld label{font-size:14px;color:var(--soft)}
+input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],input[type=search]{width:100%;height:54px;border:1px solid var(--rule);border-radius:16px;padding:0 16px;font-size:18px;background:var(--bg);outline:none}
+input:focus{border-color:var(--lime-d)}
+.ltr{direction:ltr;text-align:left}
+.btn{min-height:52px;border-radius:999px;border:1px solid var(--ink);background:var(--bg);padding:0 22px;cursor:pointer;font-weight:700;font-size:17px;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+.btn.ghost{border-color:var(--rule);font-weight:400}
+.btn.sm{min-height:40px;font-size:15px;padding:0 14px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:flex-end}
+.row>.fld{flex:1}
+.err{color:#c0392b;font-size:15px;min-height:1.4em;margin-top:10px}
+.ok{color:var(--lime-d);font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--rule)}
+.tabs button{border:0;background:none;padding:12px 16px;cursor:pointer;font-size:17px;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.cust{margin-top:20px;border-radius:26px;background:var(--lime);color:var(--lime-ink);padding:22px 24px}
+.cust .nm{font-size:24px;font-weight:700}
+.cust .ph{font-size:15px;opacity:.8}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{background:#ffffff8c;border-radius:16px;padding:10px 12px}
+.stats b{display:block;font-size:26px;line-height:1.2}
+.stats span{font-size:13px}
+.panel{margin-top:16px;border:1px solid var(--rule);border-radius:22px;padding:18px 20px}
+.panel h3{margin:0;font-size:19px}
+.panel p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.blocks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.blocks button{min-height:48px;border-radius:14px;border:1px solid var(--rule);background:var(--bg);padding:0 14px;cursor:pointer}
+.blocks button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hist .h{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.hist small{color:var(--soft)}
+.plus{color:var(--lime-d);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-weight:400;color:var(--soft);font-size:13px}
+td.n,th.n{text-align:end}
+.scroll{overflow-x:auto}
+.sumr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sumr input{max-width:320px;height:46px;font-size:16px}
+.seg2{display:inline-flex;border:1px solid var(--rule);border-radius:999px;padding:3px}
+.seg2 button{border:0;background:none;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:15px;min-height:40px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpis div{border:1px solid var(--rule);border-radius:18px;padding:12px 14px}
+.kpis div:nth-child(-n+2){background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+.kpis b{display:block;font-size:28px;line-height:1.2}
+.kpis span{font-size:13px}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.toast{position:fixed;inset-inline:16px;bottom:20px;max-width:460px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 18px;font-size:16px;transform:translateY(150%);transition:transform .3s;z-index:20}
+.toast.on{transform:none}
+@media(max-width:520px){.row{flex-direction:column;align-items:stretch}.stats b{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="top"><img src="img/logo.webp" alt="فيقوري"><b>الكاشير</b><span class="who hide" id="who"><span id="whoE"></span><button class="btn ghost sm" id="out" type="button">خروج</button></span></div>
+
+<div class="wrap">
+  <p class="err" id="cfg"></p>
+
+  <!-- login -->
+  <section id="vLogin" class="hide">
+    <h1>دخول الكاشير</h1>
+    <p class="lead">بحساب الموظف اللي أضفته في Firebase</p>
+    <form id="fLogin">
+      <div class="fld"><label for="em">الإيميل</label><input id="em" type="email" class="ltr" autocomplete="username" required></div>
+      <div class="fld"><label for="pw">كلمة المرور</label><input id="pw" type="password" class="ltr" autocomplete="current-password" required></div>
+      <div class="err" id="lErr"></div>
+      <button class="btn pri" type="submit" style="width:100%;margin-top:6px">دخول</button>
+    </form>
+  </section>
+
+  <!-- app -->
+  <section id="vApp" class="hide">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="tCust">نقاط عميل</button>
+      <button role="tab" aria-selected="false" data-tab="tRep">تقرير الفرع</button>
+      <button role="tab" aria-selected="false" data-tab="tAll">كل العملاء</button>
+    </div>
+
+    <div id="tCust">
+      <form id="fFind" class="row">
+        <div class="fld"><label for="fp">جوال العميل أو إيميله</label><input id="fp" type="text" class="ltr" dir="ltr" placeholder="05XXXXXXXX أو name@email.com" autocomplete="off" autocapitalize="off" required></div>
+        <button class="btn pri" type="submit">بحث</button>
+      </form>
+      <div class="err" id="fErr"></div>
+      <div id="cBox"></div>
+    </div>
+
+    <div id="tRep" class="hide">
+      <div class="sumr"><b id="repT"></b><span class="seg2" id="per"><button type="button" data-p="day" aria-pressed="true">اليوم</button><button type="button" data-p="week" aria-pressed="false">آخر 7 أيام</button><button type="button" data-p="month" aria-pressed="false">هالشهر</button></span></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="panel hist"><h3>العمليات</h3><div id="repL"></div></div>
+    </div>
+
+    <div id="tAll" class="hide">
+      <div class="sumr"><span id="allSum"></span><input type="search" id="allQ" placeholder="ابحث بالاسم أو الرقم"><button class="btn ghost sm" id="csv" type="button">تنزيل Excel (CSV)</button></div>
+      <div class="scroll"><table><thead><tr><th>الاسم</th><th>الجوال</th><th>الإيميل</th><th class="n">النقاط</th><th class="n">المشتريات</th><th class="n">الزيارات</th><th>التسجيل</th></tr></thead><tbody id="allT"></tbody></table></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { firebaseConfig } from "./firebase-config.js";
+const L = { earnPerRiyal: 1, redeemBlock: 100, redeemValue: 10 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toLatin = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const normPhone = raw => { let d = toLatin(raw).replace(/\D/g, ""); if (d.startsWith("00966")) d = d.slice(5); else if (d.startsWith("966")) d = d.slice(3); if (d.startsWith("0")) d = d.slice(1); return /^5\d{8}$/.test(d) ? "+966" + d : null; };
+const local = p => p ? "0" + p.replace("+966", "") : "";
+const fmtDate = ts => ts ? new Date(ts.seconds * 1000).toLocaleDateString("ar-SA-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }) : "";
+const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3200); };
+
+if (!firebaseConfig.apiKey) {
+  $("cfg").textContent = "برنامج النقاط ما انربط بـ Firebase للحين. عبّي ملف firebase-config.js أول.";
+} else {
+  const V = "10.12.2", base = `https://www.gstatic.com/firebasejs/${V}/`;
+  const [{ initializeApp }, AU, FS] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+  const app = initializeApp(firebaseConfig), auth = AU.getAuth(app), db = FS.getFirestore(app);
+  let me = null, cust = null, blocks = 0, all = [];
+
+  AU.onAuthStateChanged(auth, async user => {
+    me = null;
+    $("who").classList.toggle("hide", !user);
+    if (!user) { $("vLogin").classList.remove("hide"); $("vApp").classList.add("hide"); return; }
+    $("whoE").textContent = user.email || "";
+    const s = await FS.getDoc(FS.doc(db, "staff", user.uid)).catch(() => null);
+    if (!s?.exists()) { $("lErr").textContent = "هذا الحساب مو مضاف ككاشير."; await AU.signOut(auth); return; }
+    me = user; me.branch = s.data().branch || ""; $("whoE").textContent = me.branch || user.email || ""; $("vLogin").classList.add("hide"); $("vApp").classList.remove("hide"); $("fp").focus();
+  });
+
+  $("fLogin").addEventListener("submit", async e => {
+    e.preventDefault(); $("lErr").textContent = "";
+    try { await AU.signInWithEmailAndPassword(auth, $("em").value.trim(), $("pw").value); }
+    catch (err) { $("lErr").textContent = err.code === "auth/too-many-requests" ? "محاولات كثيرة، حاول بعد شوي" : "الإيميل أو كلمة المرور غير صحيحة"; }
+  });
+  $("out").addEventListener("click", () => AU.signOut(auth));
+
+  /* tabs */
+  document.querySelector(".tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-tab]"); if (!b) return;
+    document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+    for (const t of ["tCust", "tRep", "tAll"]) $(t).classList.toggle("hide", b.dataset.tab !== t);
+    if (b.dataset.tab === "tAll") loadAll();
+    if (b.dataset.tab === "tRep") loadRep();
+  });
+
+  /* find customer */
+  $("fFind").addEventListener("submit", async e => {
+    e.preventDefault(); $("fErr").textContent = ""; $("cBox").innerHTML = "";
+    const raw = $("fp").value.trim();
+    let field, val;
+    if (raw.includes("@")) { field = "email"; val = raw.toLowerCase(); }
+    else { field = "phone"; val = normPhone(raw); if (!val) { $("fErr").textContent = "اكتب رقم مثل 05XXXXXXXX أو إيميل"; return; } }
+    const qs = await FS.getDocs(FS.query(FS.collection(db, "customers"), FS.where(field, "==", val), FS.limit(1)));
+    if (qs.empty) { $("fErr").textContent = "ما فيه عميل مسجل بهذا. خلّه يسجل من زر «نقاطي» في المنيو."; return; }
+    openCust(qs.docs[0].id);
+  });
+
+  let unsub = null;
+  function openCust(uid) {
+    unsub?.(); blocks = 0;
+    unsub = FS.onSnapshot(FS.doc(db, "customers", uid), snap => { cust = { id: uid, ...snap.data() }; paint(); loadHist(); });
+  }
+  let hist = [];
+  async function loadHist() {
+    const qs = await FS.getDocs(FS.query(FS.collection(db, "transactions"), FS.where("uid", "==", cust.id), FS.limit(40)));
+    hist = qs.docs.map(d => d.data()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 8);
+    paintHist();
+  }
+  function paint() {
+    const c = cust, maxB = Math.floor((c.points || 0) / L.redeemBlock);
+    $("cBox").innerHTML = `
+      <div class="cust">
+        <div class="nm">${esc(c.name)}</div><div class="ph num">${esc([local(c.phone), c.email].filter(Boolean).join(" · "))}</div>
+        <div class="stats">
+          <div><b class="num">${c.points || 0}</b><span>نقطة</span></div>
+          <div><b class="num">${(c.totalSpent || 0).toLocaleString("en")}</b><span>ريال مشتريات</span></div>
+          <div><b class="num">${c.visits || 0}</b><span>زيارة</span></div>
+        </div>
+      </div>
+      <form class="panel" id="fEarn">
+        <h3>إضافة نقاط</h3><p>اكتب المبلغ اللي دفعه العميل فعلياً (بعد أي خصم)</p>
+        <div class="row"><div class="fld"><label for="amt">المبلغ بالريال</label><input id="amt" type="number" class="ltr num" inputmode="decimal" min="1" max="5000" step="0.01" required></div>
+        <button class="btn lime" type="submit" id="earnB">أضف النقاط</button></div>
+        <p id="earnP"></p>
+      </form>
+      <div class="panel">
+        <h3>استبدال نقاط</h3>
+        ${maxB ? `<p>كل ${L.redeemBlock} نقطة = ${L.redeemValue} ريال خصم. اختر كم يستبدل، واخصم المبلغ من فاتورته.</p>
+          <div class="blocks" id="blk">${Array.from({ length: Math.min(maxB, 10) }, (_, k) => `<button type="button" data-b="${k + 1}" aria-pressed="${blocks === k + 1}"><span class="num">${(k + 1) * L.redeemBlock}</span> نقطة = <span class="num">${(k + 1) * L.redeemValue}</span> ريال</button>`).join("")}</div>
+          <button class="btn pri" type="button" id="redB" style="margin-top:12px" ${blocks ? "" : "disabled"}>${blocks ? `استبدل ${blocks * L.redeemBlock} نقطة وخصم ${blocks * L.redeemValue} ريال` : "اختر الخصم"}</button>`
+        : `<p>يحتاج ${L.redeemBlock - (c.points || 0)} نقطة زيادة عشان أول خصم.</p>`}
+      </div>
+      <div class="panel hist"><h3>آخر العمليات</h3><div id="hist"></div></div>`;
+    const amt = $("amt");
+    amt.addEventListener("input", () => { const v = parseFloat(toLatin(amt.value)); $("earnP").innerHTML = v > 0 ? `بينضاف له <b class="num">${Math.floor(v * L.earnPerRiyal)}</b> نقطة` : ""; });
+    $("fEarn").addEventListener("submit", earn);
+    $("blk")?.addEventListener("click", e => { const b = e.target.closest("[data-b]"); if (!b) return; blocks = +b.dataset.b; paint(); paintHist(); });
+    $("redB")?.addEventListener("click", redeem);
+    paintHist();
+  }
+  function paintHist() {
+    const h = $("hist"); if (!h) return;
+    h.innerHTML = hist.length ? hist.map(t => `<div class="h"><span>${t.type === "redeem" ? `استبدال · خصم <span class="num">${t.amount}</span> ريال` : `مشتريات <span class="num">${t.amount}</span> ريال`} <small>${fmtDate(t.createdAt)}${t.branch ? " · " + esc(t.branch) : ""}</small></span><span class="${t.points >= 0 ? "plus" : ""} num">${t.points >= 0 ? "+" : ""}${t.points}</span></div>`).join("") : `<p>ما فيه عمليات للحين</p>`;
+  }
+
+  async function earn(e) {
+    e.preventDefault();
+    const amount = Math.round(parseFloat(toLatin($("amt").value)) * 100) / 100;
+    if (!(amount > 0 && amount <= 5000)) return toast("اكتب مبلغ صحيح");
+    const pts = Math.floor(amount * L.earnPerRiyal); $("earnB").disabled = true;
+    try {
+      await FS.runTransaction(db, async tx => {
+        const ref = FS.doc(db, "customers", cust.id), s = await tx.get(ref), c = s.data();
+        tx.update(ref, { points: (c.points || 0) + pts, totalSpent: Math.round(((c.totalSpent || 0) + amount) * 100) / 100, visits: (c.visits || 0) + 1 });
+        tx.set(FS.doc(FS.collection(db, "transactions")), { uid: cust.id, phone: c.phone, name: c.name, type: "earn", amount, points: pts, staff: me.uid, branch: me.branch, createdAt: FS.serverTimestamp() });
+      });
+      toast(`تمت إضافة ${pts} نقطة لـ ${cust.name}`);
+    } catch (err) { console.warn(err); toast("ما انحفظت العملية، حاول مرة ثانية"); }
+  }
+  async function redeem() {
+    if (!blocks) return;
+    const pts = blocks * L.redeemBlock, val = blocks * L.redeemValue;
+    $("redB").disabled = true;
+    try {
+      await FS.runTransaction(db, async tx => {
+        const ref = FS.doc(db, "customers", cust.id), s = await tx.get(ref), c = s.data();
+        if ((c.points || 0) < pts) throw new Error("not-enough");
+        tx.update(ref, { points: c.points - pts });
+        tx.set(FS.doc(FS.collection(db, "transactions")), { uid: cust.id, phone: c.phone, name: c.name, type: "redeem", amount: val, points: -pts, staff: me.uid, branch: me.branch, createdAt: FS.serverTimestamp() });
+      });
+      blocks = 0; paint(); toast(`تم الاستبدال: اخصم ${val} ريال من الفاتورة`);
+    } catch (err) { console.warn(err); toast(err.message === "not-enough" ? "النقاط ما تكفي" : "ما انحفظت العملية، حاول مرة ثانية"); }
+  }
+
+  /* branch report */
+  let per = "day";
+  $("per").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b) return; per = b.dataset.p; $("per").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); loadRep(); });
+  async function loadRep() {
+    $("repT").textContent = me.branch || "فرعك";
+    $("kpis").innerHTML = `<div><span>جاري التحميل…</span></div>`;
+    const now = new Date(), from = new Date(now);
+    if (per === "day") from.setHours(0, 0, 0, 0);
+    else if (per === "week") { from.setDate(now.getDate() - 6); from.setHours(0, 0, 0, 0); }
+    else { from.setDate(1); from.setHours(0, 0, 0, 0); }
+    const qs = await FS.getDocs(FS.query(FS.collection(db, "transactions"), FS.where("branch", "==", me.branch || ""), FS.limit(2000)));
+    const rows = qs.docs.map(d => d.data()).filter(t => t.createdAt && t.createdAt.seconds * 1000 >= from.getTime()).sort((a, b) => b.createdAt.seconds - a.createdAt.seconds);
+    const earn = rows.filter(t => t.type === "earn"), red = rows.filter(t => t.type === "redeem");
+    const sum = (a, k) => a.reduce((s, t) => s + (+t[k] || 0), 0);
+    const uniq = new Set(rows.map(t => t.uid)).size;
+    $("kpis").innerHTML = [
+      [earn.length, "عملية شراء"], [sum(earn, "amount").toLocaleString("en"), "ريال مسجّل"], [uniq, "عميل"],
+      [sum(earn, "points").toLocaleString("en"), "نقطة أعطيت"], [Math.abs(sum(red, "points")).toLocaleString("en"), "نقطة استُبدلت"], [sum(red, "amount").toLocaleString("en"), "ريال خصم"]
+    ].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join("");
+    $("repL").innerHTML = rows.length ? rows.slice(0, 50).map(t => `<div class="h"><span>${esc(t.name || "")} · ${t.type === "redeem" ? `استبدال · خصم <span class="num">${t.amount}</span> ريال` : `مشتريات <span class="num">${t.amount}</span> ريال`} <small>${t.createdAt ? new Date(t.createdAt.seconds * 1000).toLocaleString("ar-SA-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""}</small></span><span class="${t.points >= 0 ? "plus" : ""} num">${t.points >= 0 ? "+" : ""}${t.points}</span></div>`).join("") : `<p>ما فيه عمليات في هالفترة</p>`;
+  }
+
+  /* all customers */
+  async function loadAll() {
+    $("allSum").textContent = "جاري التحميل…";
+    const qs = await FS.getDocs(FS.collection(db, "customers"));
+    all = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    paintAll();
+  }
+  function paintAll() {
+    const t = toLatin($("allQ").value.trim()).toLowerCase();
+    const rows = all.filter(c => !t || (c.name || "").toLowerCase().includes(t) || local(c.phone).includes(t) || (c.email || "").includes(t));
+    $("allSum").innerHTML = `<b class="num">${all.length}</b> عميل مسجل`;
+    $("allT").innerHTML = rows.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${esc(local(c.phone))}</td><td class="num">${esc(c.email || "")}</td><td class="n num">${c.points || 0}</td><td class="n num">${(c.totalSpent || 0).toLocaleString("en")}</td><td class="n num">${c.visits || 0}</td><td>${fmtDate(c.createdAt)}</td></tr>`).join("") || `<tr><td colspan="7">ما فيه نتائج</td></tr>`;
+  }
+  $("allQ").addEventListener("input", paintAll);
+  $("csv").addEventListener("click", () => {
+    const head = ["الاسم", "الجوال", "الإيميل", "النقاط", "المشتريات", "الزيارات", "تاريخ التسجيل"];
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = "﻿" + [head, ...all.map(c => [c.name, local(c.phone), c.email || "", c.points || 0, c.totalSpent || 0, c.visits || 0, c.createdAt ? new Date(c.createdAt.seconds * 1000).toISOString().slice(0, 10) : ""])].map(r => r.map(q).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `vigore-customers-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  });
+}
+</script>
+</body>
+</html>
